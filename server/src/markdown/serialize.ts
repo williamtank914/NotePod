@@ -1,6 +1,7 @@
 import matter from 'gray-matter';
 import type { Project, TaskNode, TodoItem } from '@notepod/shared';
 import { serializeNodeMeta } from './meta.js';
+import { SECTION_KEYS, SECTION_ORDER } from './sections.js';
 
 function serializeTodos(todos: TodoItem[]): string {
   if (!todos.length) return '';
@@ -16,22 +17,33 @@ function serializeNode(n: TaskNode): string {
     `## ${n.title}`,
     meta,
     '',
-    sec('要做什么', n.brief.what),
-    sec('思路 & 可参考方案', n.brief.approach),
-    sec('目标 & 成功标准', n.brief.goal),
-    sec('ToDo', serializeTodos(n.todos)),
-    sec('进展记录', n.progress),
-    sec('结果产出', n.results),
+    sec(SECTION_KEYS.what, n.brief.what),
+    sec(SECTION_KEYS.approach, n.brief.approach),
+    sec(SECTION_KEYS.goal, n.brief.goal),
+    sec(SECTION_KEYS.todo, serializeTodos(n.todos)),
+    sec(SECTION_KEYS.progress, n.progress),
+    sec(SECTION_KEYS.results, n.results),
   ].join('\n');
 }
 
 export function serializeProject(p: Project): string {
-  const body = [
-    `# ${p.title}`,
-    p.overview.trim() ? `> ${p.overview.trim()}` : '',
-    '',
-    ...[...p.nodes].sort((a, b) => a.order - b.order).map(serializeNode),
-  ].filter((x, i) => !(x === '' && i > 1)).join('\n');
+  // Collapse multiline overview to a single line (acceptable for MVP)
+  const overviewLine = p.overview.replace(/\r?\n/g, ' ').trim();
+
+  // Build the leading lines (title + optional overview) and node blocks separately
+  // so the join logic is obvious and explicit.
+  const leadingLines = [`# ${p.title}`];
+  if (overviewLine) leadingLines.push(`> ${overviewLine}`);
+  leadingLines.push(''); // blank line before first node (or end)
+
+  const nodeBlocks = [...p.nodes]
+    .sort((a, b) => a.order - b.order)
+    .map(serializeNode);
+
+  // Join leading lines with nodes. When there are nodes the trailing '' from
+  // leadingLines produces exactly one blank line separator before the first
+  // node block (which itself starts with "## …").
+  const body = [...leadingLines, ...nodeBlocks].join('\n');
 
   const fm = {
     id: p.id, title: p.title, status: p.status, priority: p.priority,
