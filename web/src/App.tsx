@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useStore } from './store.js';
 import TopBar from './components/TopBar.js';
 import Nav from './components/Nav.js';
+import NodeHeader from './components/NodeHeader.js';
 
 export default function App() {
   const loadList = useStore((s) => s.loadList);
@@ -16,9 +17,7 @@ export default function App() {
       <div className="body">
         <Nav />
         <section className="main">
-          <div className="node-header">
-            {/* placeholder — filled by Task 13 */}
-          </div>
+          <NodeHeader />
           <div className="detail">
             <div className="detail-col left">
               Node 详情·左
