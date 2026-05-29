@@ -28,6 +28,16 @@ export function buildApp(storage: Storage): FastifyInstance {
     return reply.send({ ok: true });
   });
 
+  // Raw project.md text + absolute path (for the in-app "view file on disk" modal).
+  // Declared before /api/pods/:id so the more specific path wins.
+  app.get('/api/pods/:id/raw', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    try {
+      return await storage.rawProject(id); // { path, content }
+    }
+    catch { return reply.code(404).send({ error: 'not found' }); }
+  });
+
   app.get('/api/pods/:id', async (req, reply) => {
     const { id } = req.params as { id: string };
     try {

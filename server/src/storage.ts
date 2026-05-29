@@ -74,7 +74,14 @@ export function createStorage(root: string) {
     try { return (await stat(fileOf(id))).mtimeMs; } catch { return 0; }
   }
 
-  return { root, writeProject, readProject, listProjects, mtimeOf, readOrder, writeOrder };
+  // Raw, unparsed project.md plus its absolute path — for "view the file on disk".
+  // fileOf already enforces the path-traversal guard via dirOf.
+  async function rawProject(id: string): Promise<{ path: string; content: string }> {
+    const path = fileOf(id);
+    return { path, content: await readFile(path, 'utf8') };
+  }
+
+  return { root, writeProject, readProject, listProjects, mtimeOf, readOrder, writeOrder, rawProject };
 }
 
 export type Storage = ReturnType<typeof createStorage>;

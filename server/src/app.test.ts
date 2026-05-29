@@ -117,4 +117,21 @@ describe('API', () => {
     const res = await app.inject({ method: 'PUT', url: '/api/pods-order', payload: { order: 'nope' } });
     expect(res.statusCode).toBe(400);
   });
+
+  it('GET /api/pods/:id/raw returns the absolute path and raw project.md text', async () => {
+    const app = buildApp(createStorage(dir));
+    const created = (await app.inject({ method: 'POST', url: '/api/pods', payload: { title: '原文测试' } })).json();
+    const res = await app.inject({ method: 'GET', url: `/api/pods/${created.id}/raw` });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.path).toContain(`${created.id}/project.md`);
+    expect(body.content).toContain('# 原文测试');     // frontmatter + body present
+    expect(body.content).toContain('id: ' + created.id);
+  });
+
+  it('GET /api/pods/:id/raw returns 404 for an unknown id', async () => {
+    const app = buildApp(createStorage(dir));
+    const res = await app.inject({ method: 'GET', url: '/api/pods/project-does-not-exist/raw' });
+    expect(res.statusCode).toBe(404);
+  });
 });
