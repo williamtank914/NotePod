@@ -9,6 +9,12 @@ export function reorderNodes(p: Project, from: number, to: number): Project {
   nodes.splice(to, 0, m);
   return { ...p, nodes: nodes.map((n, i) => ({ ...n, order: i + 1 })) };
 }
+export function moveItem<T>(arr: T[], from: number, to: number): T[] {
+  const next = [...arr];
+  const [m] = next.splice(from, 1);
+  next.splice(to, 0, m);
+  return next;
+}
 export function applyNodePatch(p: Project, nodeId: string, patch: Partial<TaskNode>): Project {
   return { ...p, nodes: p.nodes.map(n => (n.id === nodeId ? { ...n, ...patch } : n)) };
 }
@@ -24,6 +30,7 @@ interface State {
   createProject: (title: string) => Promise<void>;
   selectNode: (id: string) => void;
   addNode: () => void;
+  reorderProjects: (from: number, to: number) => void;
   mutate: (fn: (p: Project) => Project) => void;
 }
 
@@ -45,6 +52,11 @@ export const useStore = create<State>((set, get) => ({
     set({ current: project, currentMtime: mtime, selectedNodeId: null });
   },
   selectNode: (id) => set({ selectedNodeId: id }),
+  reorderProjects: (from, to) => {
+    const summaries = moveItem(get().summaries, from, to);
+    set({ summaries }); // optimistic: reflect the new order immediately
+    api.reorderProjects(summaries.map((s) => s.id)).catch(() => {/* keep local order (MVP) */});
+  },
   addNode: () => {
     const cur = get().current;
     if (!cur) return;

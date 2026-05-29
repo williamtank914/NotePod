@@ -1,6 +1,8 @@
-# Notepod
+# NierPod
 
-Notepod 是一个**本地优先**的 Notebook + ToDoList 个人规划工具。以「Project → Node」双轴组织信息：纵轴将一个项目线性拆分为可拖拽排序的 Node 链，横轴展开每个 Node 的「构思 + 执行 + 结果」三视图。所有编辑实时落盘为真实的 `.md` 文件，可被 Claude / Codex 直接 `cat` 消费，无需任何导出或转换步骤。
+NierPod 是一个**本地优先**的 Notebook + ToDoList 个人规划工具。以「Project → Node」双轴组织信息：纵轴将一个项目线性拆分为可拖拽排序的 Node 链（Project 列表本身也支持拖拽排序），横轴展开每个 Node 的「构思 + 执行 + 结果」三视图。所有富文本编辑区会自动识别 URL 并转为可点击链接（落盘为标准 Markdown 链接格式）。所有编辑实时落盘为真实的 `.md` 文件，可被 Claude / Codex 直接 `cat` 消费，无需任何导出或转换步骤。
+
+> Project 的显示顺序保存在数据目录下的 `.notepod-order.json`，不写入各 `project.md`，因此排序不会污染喂给 LLM 的项目内容。
 
 ---
 

@@ -17,6 +17,17 @@ export function buildApp(storage: Storage): FastifyInstance {
 
   app.get('/api/pods', async () => storage.listProjects());
 
+  // Persist project display order. Distinct path (not /api/pods/:id) so it does
+  // not collide with the per-project routes.
+  app.put('/api/pods-order', async (req, reply) => {
+    const { order } = (req.body as { order?: unknown }) ?? {};
+    if (!Array.isArray(order) || !order.every((x) => typeof x === 'string')) {
+      return reply.code(400).send({ error: 'order must be string[]' });
+    }
+    await storage.writeOrder(order as string[]);
+    return reply.send({ ok: true });
+  });
+
   app.get('/api/pods/:id', async (req, reply) => {
     const { id } = req.params as { id: string };
     try {

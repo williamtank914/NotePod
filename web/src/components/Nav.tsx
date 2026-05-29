@@ -13,7 +13,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { CSSProperties } from 'react';
-import type { TaskNode } from '@notepod/shared';
+import type { TaskNode, ProjectSummary } from '@notepod/shared';
 import { useStore, reorderNodes } from '../store.js';
 import { STATUS_ICON } from '../uiConstants.js';
 
@@ -145,43 +145,97 @@ function NodeChain({ onSelect, selectedNodeId }: NodeChainProps) {
   );
 }
 
+// ---- SortableProject --------------------------------------------------------
+
+interface SortableProjectProps {
+  s: ProjectSummary;
+  isActive: boolean;
+}
+
+function SortableProject({ s, isActive }: SortableProjectProps) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
+    useSortable({ id: s.id });
+  const openProject = useStore((st) => st.openProject);
+  const selectNode = useStore((st) => st.selectNode);
+  const addNode = useStore((st) => st.addNode);
+  const selectedNodeId = useStore((st) => st.selectedNodeId);
+
+  const style: CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.4 : undefined,
+  };
+
+  return (
+    <div
+      className={'project' + (isActive ? ' active' : '')}
+      ref={setNodeRef}
+      style={style}
+      {...attributes}
+    >
+      <div className="project-row" onClick={() => openProject(s.id)}>
+        <span
+          className="phandle"
+          {...listeners}
+          onClick={(e) => e.stopPropagation()}
+        >
+          ⠿
+        </span>
+        <span className="caret">▾</span>
+        <span>{s.title}</span>
+        <span className="count">
+          {s.doneCount}/{s.nodeCount}
+        </span>
+      </div>
+      {isActive && (
+        <>
+          <NodeChain onSelect={selectNode} selectedNodeId={selectedNodeId} />
+          <div className="add-node" onClick={() => addNode()}>＋ 新建 Node</div>
+        </>
+      )}
+    </div>
+  );
+}
+
 // ---- Nav --------------------------------------------------------------------
 
 export default function Nav() {
   const summaries = useStore((s) => s.summaries);
   const current = useStore((s) => s.current);
-  const selectedNodeId = useStore((s) => s.selectedNodeId);
-  const openProject = useStore((s) => s.openProject);
-  const selectNode = useStore((s) => s.selectNode);
-  const addNode = useStore((s) => s.addNode);
+  const reorderProjects = useStore((s) => s.reorderProjects);
   const createProject = useStore((s) => s.createProject);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+  );
+
+  function handleDragEnd(event: DragEndEvent) {
+    const list = useStore.getState().summaries;
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const from = list.findIndex((p) => p.id === active.id);
+    const to = list.findIndex((p) => p.id === over.id);
+    if (from === -1 || to === -1) return;
+    reorderProjects(from, to);
+  }
 
   return (
     <aside className="nav">
       <div className="nav-section-title">Projects</div>
-      {summaries.map((s) => {
-        const isActive = current?.id === s.id;
-        return (
-          <div className={'project' + (isActive ? ' active' : '')} key={s.id}>
-            <div className="project-row" onClick={() => openProject(s.id)}>
-              <span className="caret">▾</span>
-              <span>{s.title}</span>
-              <span className="count">
-                {s.doneCount}/{s.nodeCount}
-              </span>
-            </div>
-            {isActive && (
-              <>
-                <NodeChain
-                  onSelect={selectNode}
-                  selectedNodeId={selectedNodeId}
-                />
-                <div className="add-node" onClick={() => addNode()}>＋ 新建 Node</div>
-              </>
-            )}
-          </div>
-        );
-      })}
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragEnd={handleDragEnd}
+      >
+        <SortableContext
+          items={summaries.map((s) => s.id)}
+          strategy={verticalListSortingStrategy}
+        >
+          {summaries.map((s) => (
+            <SortableProject key={s.id} s={s} isActive={current?.id === s.id} />
+          ))}
+        </SortableContext>
+      </DndContext>
       <div
         className="add-project"
         onClick={() => {

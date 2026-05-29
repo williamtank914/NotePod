@@ -97,4 +97,24 @@ describe('API', () => {
     const newMtime = Number(put.headers['x-notepod-mtime']);
     expect(newMtime).toBeGreaterThan(0);
   });
+
+  it('PUT /api/pods-order persists project display order', async () => {
+    const app = buildApp(createStorage(dir));
+    const a = (await app.inject({ method: 'POST', url: '/api/pods', payload: { title: 'A' } })).json();
+    const b = (await app.inject({ method: 'POST', url: '/api/pods', payload: { title: 'B' } })).json();
+
+    const reorder = await app.inject({
+      method: 'PUT', url: '/api/pods-order', payload: { order: [b.id, a.id] },
+    });
+    expect(reorder.statusCode).toBe(200);
+
+    const list = (await app.inject({ method: 'GET', url: '/api/pods' })).json();
+    expect(list.map((p: { id: string }) => p.id)).toEqual([b.id, a.id]);
+  });
+
+  it('PUT /api/pods-order rejects a non-array body', async () => {
+    const app = buildApp(createStorage(dir));
+    const res = await app.inject({ method: 'PUT', url: '/api/pods-order', payload: { order: 'nope' } });
+    expect(res.statusCode).toBe(400);
+  });
 });

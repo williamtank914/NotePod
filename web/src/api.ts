@@ -22,4 +22,10 @@ export const api = {
     const project = (await r.json()) as Project;
     return { conflict: false, project, mtime: Number(r.headers.get(MTIME) ?? 0) };
   },
+  reorderProjects: (order: string[]) =>
+    fetch('/api/pods-order', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ order }),
+    }).then(() => undefined),
 };
