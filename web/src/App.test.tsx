@@ -8,10 +8,11 @@ vi.mock('./api.js', () => ({ api: {
 }}));
 
 describe('App shell', () => {
-  it('renders top bar with Notepod brand and storage path', async () => {
+  it('renders top bar with NierPod brand and storage path', async () => {
     render(<App />);
     await act(async () => {}); // flush the loadList promise from useEffect
-    expect(screen.getByText('Note')).toBeInTheDocument();
+    expect(screen.getByText('Nier')).toBeInTheDocument();
+    expect(screen.getByText('Pod')).toBeInTheDocument();
     expect(screen.getByText(/存储路径/)).toBeInTheDocument();
   });
 });

@@ -5,6 +5,8 @@ const MTIME = 'X-Notepod-Mtime';
 
 export const api = {
   info: () => fetch('/api/info').then(r => r.json() as Promise<{ root: string }>),
+  raw: (id: string) =>
+    fetch(`/api/pods/${enc(id)}/raw`).then(r => r.json() as Promise<{ path: string; content: string }>),
   list: () => fetch('/api/pods').then(r => r.json() as Promise<ProjectSummary[]>),
   get: async (id: string) => {
     const r = await fetch(`/api/pods/${enc(id)}`);
@@ -22,4 +24,10 @@ export const api = {
     const project = (await r.json()) as Project;
     return { conflict: false, project, mtime: Number(r.headers.get(MTIME) ?? 0) };
   },
+  reorderProjects: (order: string[]) =>
+    fetch('/api/pods-order', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ order }),
+    }).then(() => undefined),
 };
