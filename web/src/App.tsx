@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useStore } from './store.js';
 import TopBar from './components/TopBar.js';
+import Nav from './components/Nav.js';
 
 export default function App() {
   const loadList = useStore((s) => s.loadList);
@@ -13,9 +14,7 @@ export default function App() {
     <div className="app">
       <TopBar />
       <div className="body">
-        <aside className="nav">
-          <div className="nav-section-title">Projects</div>
-        </aside>
+        <Nav />
         <section className="main">
           <div className="node-header">
             {/* placeholder — filled by Task 13 */}
