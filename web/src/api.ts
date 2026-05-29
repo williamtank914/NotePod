@@ -4,6 +4,7 @@ const enc = encodeURIComponent;
 const MTIME = 'X-Notepod-Mtime';
 
 export const api = {
+  info: () => fetch('/api/info').then(r => r.json() as Promise<{ root: string }>),
   list: () => fetch('/api/pods').then(r => r.json() as Promise<ProjectSummary[]>),
   get: async (id: string) => {
     const r = await fetch(`/api/pods/${enc(id)}`);

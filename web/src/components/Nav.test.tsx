@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useStore } from '../store.js';
 import Nav from './Nav.js';
@@ -104,6 +104,6 @@ describe('Nav', () => {
     vi.spyOn(window, 'prompt').mockReturnValue('我的项目');
     render(<Nav />);
     fireEvent.click(screen.getByText('＋ 新建 Project'));
-    expect(api.create).toHaveBeenCalledWith('我的项目');
+    await waitFor(() => expect(api.create).toHaveBeenCalledWith('我的项目'));
   });
 });

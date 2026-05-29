@@ -10,6 +10,13 @@ beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'notepod-')); });
 afterEach(() => { rmSync(dir, { recursive: true, force: true }); });
 
 describe('API', () => {
+  it('GET /api/info returns { root: <temp dir> }', async () => {
+    const app = buildApp(createStorage(dir));
+    const res = await app.inject({ method: 'GET', url: '/api/info' });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ root: dir });
+  });
+
   it('POST /api/pods creates a project, GET /api/pods lists it', async () => {
     const app = buildApp(createStorage(dir));
     const create = await app.inject({ method: 'POST', url: '/api/pods', payload: { title: '新项目' } });

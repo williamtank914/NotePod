@@ -168,4 +168,58 @@ tags: []
     expect(parsed.created).toBe('2026-05-29');
     expect(parsed.updated).toBe('2026-01-15');
   });
+
+  // Test 7: Node title with injected newline round-trips without phantom nodes
+  it('node title with embedded newline does not create a phantom node and collapses to space', () => {
+    const p = makeProject({
+      nodes: [
+        {
+          id: 'node-newline-title',
+          title: 'a\nb',
+          status: 'todo',
+          priority: 'normal',
+          order: 1,
+          group: '',
+          ddl: '',
+          brief: { what: '', approach: '', goal: '' },
+          todos: [],
+          progress: '',
+          results: '',
+        },
+      ],
+    });
+    const md = serializeProject(p);
+    const parsed = parseProject(md);
+    // Must still have exactly one node (no phantom created by the injected newline)
+    expect(parsed.nodes.length).toBe(1);
+    // Title collapses the newline to a space
+    expect(parsed.nodes[0].title).toBe('a b');
+  });
+
+  // Test 8: Node group with spaces is stripped and round-trips correctly
+  it('node group with spaces serializes to group without spaces and round-trips', () => {
+    const p = makeProject({
+      nodes: [
+        {
+          id: 'node-group-spaces',
+          title: '分组节点',
+          status: 'todo',
+          priority: 'normal',
+          order: 1,
+          group: 'x y',
+          ddl: '',
+          brief: { what: '', approach: '', goal: '' },
+          todos: [],
+          progress: '',
+          results: '',
+        },
+      ],
+    });
+    const md = serializeProject(p);
+    // The serialized meta comment must not contain spaces inside the group value
+    expect(md).toContain('group=xy');
+    // After round-trip, group is 'xy' (spaces stripped)
+    const parsed = parseProject(md);
+    expect(parsed.nodes[0].group).toBe('xy');
+  });
 });

@@ -13,6 +13,8 @@ export function buildApp(storage: Storage): FastifyInstance {
   const app = Fastify({ logger: false });
   app.register(cors, { origin: true });
 
+  app.get('/api/info', async () => ({ root: storage.root }));
+
   app.get('/api/pods', async () => storage.listProjects());
 
   app.get('/api/pods/:id', async (req, reply) => {

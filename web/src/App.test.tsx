@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 import App from './App.js';
 
 vi.mock('./api.js', () => ({ api: {
+  info: () => Promise.resolve({ root: '~/notepod' }),
   list: () => Promise.resolve([]), get: vi.fn(), create: vi.fn(), update: vi.fn(),
 }}));
 

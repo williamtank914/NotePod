@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { reorderNodes, applyNodePatch, toggleTodo, useStore } from './store.js';
+import { reorderNodes, applyNodePatch, useStore } from './store.js';
 import type { Project } from '@notepod/shared';
 import { api } from './api.js';
 
@@ -40,10 +40,7 @@ describe('store reducers', () => {
     expect(base.nodes[0].priority).toBe('normal'); // original unchanged
   });
 
-  it('toggleTodo flips a todo done flag', () => {
-    const p = toggleTodo(base, 'a', 0);
-    expect(p.nodes.find(n => n.id === 'a')!.todos[0].done).toBe(true);
-  });
+
 });
 
 describe('store addNode action', () => {

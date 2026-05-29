@@ -56,28 +56,6 @@ function splitSections(body: string): Record<string, string> {
   return sections;
 }
 
-/**
- * Determine whether a raw `## …` block is a real task node.
- *
- * A block is a real node when the first non-empty line after the title line
- * contains a `<!-- node:` meta comment.  A `## Heading` typed inside a
- * section body (no following meta comment) must NOT be treated as a new node.
- */
-function isRealNodeBlock(block: string): boolean {
-  const lines = block.split('\n');
-  // Skip the title line (index 0 is the title when we sliced after the `## `)
-  // Actually `block` here is what comes after the `## ` prefix, so line 0 is
-  // "title\nrest…" — we need to skip past the title line.
-  // Wait — by the time isRealNodeBlock is called the block still has the title
-  // as its first line.  Let's scan from line 1 onward.
-  for (let i = 1; i < lines.length; i++) {
-    const l = lines[i].trim();
-    if (l === '') continue;
-    return l.includes('<!-- node:');
-  }
-  return false;
-}
-
 function parseNode(title: string, body: string): TaskNode {
   const metaLine = body.split('\n').find(l => l.includes('<!-- node:')) ?? '';
   const meta = parseNodeMeta(metaLine);

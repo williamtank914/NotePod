@@ -1,7 +1,7 @@
 import matter from 'gray-matter';
 import type { Project, TaskNode, TodoItem } from '@notepod/shared';
 import { serializeNodeMeta } from './meta.js';
-import { SECTION_KEYS, SECTION_ORDER } from './sections.js';
+import { SECTION_KEYS } from './sections.js';
 
 function serializeTodos(todos: TodoItem[]): string {
   if (!todos.length) return '';
@@ -14,7 +14,7 @@ function serializeNode(n: TaskNode): string {
   });
   const sec = (title: string, body: string) => `### ${title}\n${body.trim()}\n`;
   return [
-    `## ${n.title}`,
+    `## ${n.title.replace(/[\r\n]+/g, ' ').trim()}`,
     meta,
     '',
     sec(SECTION_KEYS.what, n.brief.what),

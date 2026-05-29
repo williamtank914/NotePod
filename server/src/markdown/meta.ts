@@ -26,5 +26,5 @@ export function parseNodeMeta(comment: string): NodeMeta {
 }
 
 export function serializeNodeMeta(m: NodeMeta): string {
-  return `<!-- node: id=${m.id} status=${m.status} priority=${m.priority} order=${m.order} group=${m.group} ddl=${m.ddl} -->`;
+  return `<!-- node: id=${m.id} status=${m.status} priority=${m.priority} order=${m.order} group=${m.group.replace(/\s+/g, '')} ddl=${m.ddl} -->`;
 }

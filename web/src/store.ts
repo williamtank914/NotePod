@@ -12,11 +12,6 @@ export function reorderNodes(p: Project, from: number, to: number): Project {
 export function applyNodePatch(p: Project, nodeId: string, patch: Partial<TaskNode>): Project {
   return { ...p, nodes: p.nodes.map(n => (n.id === nodeId ? { ...n, ...patch } : n)) };
 }
-export function toggleTodo(p: Project, nodeId: string, idx: number): Project {
-  return applyNodePatch(p, nodeId, {
-    todos: p.nodes.find(n => n.id === nodeId)!.todos.map((t, i) => (i === idx ? { ...t, done: !t.done } : t)),
-  });
-}
 
 // ---- zustand store ----
 interface State {
