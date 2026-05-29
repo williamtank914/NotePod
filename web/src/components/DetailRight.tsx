@@ -33,6 +33,7 @@ export default function DetailRight() {
         content={node.results}
         onChange={(v) => patch({ results: v })}
         className="richtext"
+        placeholder="链接、笔记…"
         withToolbar
       />
       <div className="dropzone">

@@ -1,5 +1,5 @@
-import type { TaskNode, NodeBrief } from '@notepod/shared';
-import { useStore, applyNodePatch, toggleTodo } from '../store.js';
+import type { TaskNode, NodeBrief, TodoItem } from '@notepod/shared';
+import { useStore, applyNodePatch } from '../store.js';
 import MarkdownEditor from './MarkdownEditor.js';
 
 export default function DetailLeft() {
@@ -17,13 +17,27 @@ export default function DetailLeft() {
     );
   }
 
-  const patch = (p: Partial<TaskNode>) => {
-    if (node) mutate((proj) => applyNodePatch(proj, node.id, p));
-  };
+  const nodeId = node.id;
 
-  const patchBrief = (p: Partial<NodeBrief>) => {
-    if (node) patch({ brief: { ...node.brief, ...p } });
-  };
+  // Single-field updates: applyNodePatch spreads the draft node, so safe
+  const patch = (p: Partial<TaskNode>) =>
+    mutate((proj) => applyNodePatch(proj, nodeId, p));
+
+  // Nested brief update: reads latest node from inside mutate to avoid stale closure
+  const patchBrief = (field: keyof NodeBrief, v: string) =>
+    mutate((proj) => {
+      const n = proj.nodes.find((x) => x.id === nodeId);
+      if (!n) return proj;
+      return applyNodePatch(proj, nodeId, { brief: { ...n.brief, [field]: v } });
+    });
+
+  // Nested todos update: reads latest node from inside mutate to avoid stale closure
+  const patchTodos = (fn: (todos: TodoItem[]) => TodoItem[]) =>
+    mutate((proj) => {
+      const n = proj.nodes.find((x) => x.id === nodeId);
+      if (!n) return proj;
+      return applyNodePatch(proj, nodeId, { todos: fn(n.todos) });
+    });
 
   return (
     <div className="detail-col left">
@@ -39,30 +53,33 @@ export default function DetailLeft() {
         <div className="brief-field">
           <div className="bf-label">🎯 要做什么</div>
           <MarkdownEditor
-            key={node.id + ':what'}
+            key={nodeId + ':what'}
             content={node.brief.what}
-            onChange={(v) => patchBrief({ what: v })}
+            onChange={(v) => patchBrief('what', v)}
             className="bf-body"
+            placeholder="一句话说清这个 Node 要做的事…"
           />
         </div>
 
         <div className="brief-field">
           <div className="bf-label">💡 思路 &amp; 可参考方案</div>
           <MarkdownEditor
-            key={node.id + ':approach'}
+            key={nodeId + ':approach'}
             content={node.brief.approach}
-            onChange={(v) => patchBrief({ approach: v })}
+            onChange={(v) => patchBrief('approach', v)}
             className="bf-body"
+            placeholder="你的思路、可参考的方案、对比、链接…"
           />
         </div>
 
         <div className="brief-field">
           <div className="bf-label">🏁 目标 &amp; 成功标准</div>
           <MarkdownEditor
-            key={node.id + ':goal'}
+            key={nodeId + ':goal'}
             content={node.brief.goal}
-            onChange={(v) => patchBrief({ goal: v })}
+            onChange={(v) => patchBrief('goal', v)}
             className="bf-body"
+            placeholder="做成什么样算成功？最终收益是什么？"
           />
         </div>
       </div>
@@ -78,23 +95,19 @@ export default function DetailLeft() {
               <input
                 type="checkbox"
                 checked={t.done}
-                onChange={() => mutate((p) => toggleTodo(p, node.id, i))}
+                onChange={() => patchTodos((ts) => ts.map((x, j) => j === i ? { ...x, done: !x.done } : x))}
               />
               <input
+                type="text"
                 value={t.text}
-                onChange={(e) =>
-                  patch({
-                    todos: node.todos.map((x, j) =>
-                      j === i ? { ...x, text: e.target.value } : x
-                    ),
-                  })
-                }
+                onChange={(e) => {
+                  const val = e.target.value;
+                  patchTodos((ts) => ts.map((x, j) => j === i ? { ...x, text: val } : x));
+                }}
                 style={{ flex: 1, border: 'none', background: 'transparent', outline: 'none' }}
               />
               <span
-                onClick={() =>
-                  patch({ todos: node.todos.filter((_, j) => j !== i) })
-                }
+                onClick={() => patchTodos((ts) => ts.filter((_, j) => j !== i))}
                 style={{ cursor: 'pointer', color: 'var(--text-3)' }}
               >
                 ×
@@ -104,7 +117,7 @@ export default function DetailLeft() {
         </ul>
         <div
           className="add-todo"
-          onClick={() => patch({ todos: [...node.todos, { text: '', done: false }] })}
+          onClick={() => patchTodos((ts) => [...ts, { text: '', done: false }])}
         >
           ＋ 添加待办
         </div>
@@ -116,10 +129,11 @@ export default function DetailLeft() {
           <span className="ico">📝</span> 进展记录
         </div>
         <MarkdownEditor
-          key={node.id + ':progress'}
+          key={nodeId + ':progress'}
           content={node.progress}
           onChange={(v) => patch({ progress: v })}
           className="richtext"
+          placeholder="记录执行过程…"
           withToolbar
         />
       </div>

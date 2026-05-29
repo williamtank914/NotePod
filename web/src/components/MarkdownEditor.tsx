@@ -1,5 +1,6 @@
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
+import Placeholder from '@tiptap/extension-placeholder';
 import { Markdown } from 'tiptap-markdown';
 
 interface Props {
@@ -10,11 +11,12 @@ interface Props {
   withToolbar?: boolean;
 }
 
-export default function MarkdownEditor({ content, onChange, className, withToolbar }: Props) {
+export default function MarkdownEditor({ content, onChange, className, placeholder, withToolbar }: Props) {
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ heading: false }), // MANDATORY: headings disabled (## ### are structural delimiters)
       Markdown,
+      Placeholder.configure({ placeholder }),
     ],
     content,
     onUpdate: ({ editor: e }) => onChange(e.storage.markdown.getMarkdown()),

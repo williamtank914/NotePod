@@ -179,7 +179,7 @@ body {
   border-radius: 8px; margin-bottom: 6px; box-shadow: var(--shadow);
 }
 .todo input { width: 16px; height: 16px; accent-color: var(--accent); }
-.todo li.done span { color: var(--text-3); text-decoration: line-through; }
+.todo li.done input[type="text"] { color: var(--text-3); text-decoration: line-through; }
 .add-todo { color: var(--text-3); font-size: 12px; padding: 6px 10px; cursor: pointer; }
 .add-todo:hover { color: var(--accent); }
 
@@ -223,3 +223,12 @@ body {
   display: inline-flex; align-items: center; gap: 5px;
 }
 .ai-hint .soon { background: #e7defb; color: #7c4dff; }
+
+/* Tiptap placeholder */
+.ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: #b6bcc4;
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
