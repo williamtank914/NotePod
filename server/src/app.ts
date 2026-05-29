@@ -17,7 +17,11 @@ export function buildApp(storage: Storage): FastifyInstance {
 
   app.get('/api/pods/:id', async (req, reply) => {
     const { id } = req.params as { id: string };
-    try { return await storage.readProject(id); }
+    try {
+      const project = await storage.readProject(id);
+      const mtime = await storage.mtimeOf(id);
+      return reply.header('X-Notepod-Mtime', String(mtime)).send(project);
+    }
     catch { return reply.code(404).send({ error: 'not found' }); }
   });
 
@@ -30,16 +34,23 @@ export function buildApp(storage: Storage): FastifyInstance {
       created: today(), updated: today(), tags: [], overview: '', nodes: [],
     };
     await storage.writeProject(project);
-    return reply.code(201).send(project);
+    const mtime = await storage.mtimeOf(project.id);
+    return reply.code(201).header('X-Notepod-Mtime', String(mtime)).send(project);
   });
 
   app.put('/api/pods/:id', async (req, reply) => {
     const { id } = req.params as { id: string };
     const project = req.body as Project;
     if (project.id !== id) return reply.code(400).send({ error: 'id mismatch' });
+    const base = Number(req.headers['x-notepod-mtime'] ?? 0);
+    const actual = await storage.mtimeOf(id);
+    if (base && actual && base !== actual) {
+      return reply.code(409).send({ error: 'conflict', mtime: actual });
+    }
     project.updated = today();
     await storage.writeProject(project);
-    return reply.send(project);
+    const newMtime = await storage.mtimeOf(id);
+    return reply.header('X-Notepod-Mtime', String(newMtime)).send(project);
   });
 
   return app;

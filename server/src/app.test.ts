@@ -31,4 +31,63 @@ describe('API', () => {
     const got = (await app.inject({ method: 'GET', url: `/api/pods/${created.id}` })).json();
     expect(got.title).toBe('改名了');
   });
+
+  it('GET /api/pods/:id returns X-Notepod-Mtime header with numeric value > 0', async () => {
+    const app = buildApp(createStorage(dir));
+    const created = (await app.inject({ method: 'POST', url: '/api/pods', payload: { title: '测试' } })).json();
+    const get = await app.inject({ method: 'GET', url: `/api/pods/${created.id}` });
+    expect(get.statusCode).toBe(200);
+    const mtime = Number(get.headers['x-notepod-mtime']);
+    expect(mtime).toBeGreaterThan(0);
+  });
+
+  it('POST /api/pods returns X-Notepod-Mtime header with numeric value > 0', async () => {
+    const app = buildApp(createStorage(dir));
+    const create = await app.inject({ method: 'POST', url: '/api/pods', payload: { title: '新项目' } });
+    expect(create.statusCode).toBe(201);
+    const mtime = Number(create.headers['x-notepod-mtime']);
+    expect(mtime).toBeGreaterThan(0);
+  });
+
+  it('PUT with a stale X-Notepod-Mtime returns 409', async () => {
+    const app = buildApp(createStorage(dir));
+    const created = (await app.inject({ method: 'POST', url: '/api/pods', payload: { title: 'P' } })).json();
+    const put = await app.inject({
+      method: 'PUT',
+      url: `/api/pods/${created.id}`,
+      payload: created,
+      headers: { 'x-notepod-mtime': '99999999' }, // ~1970, guaranteed different from real mtime
+    });
+    expect(put.statusCode).toBe(409);
+    const body = put.json();
+    expect(body.error).toBe('conflict');
+    expect(typeof body.mtime).toBe('number');
+  });
+
+  it('PUT with no mtime header still succeeds (base=0 skips check)', async () => {
+    const app = buildApp(createStorage(dir));
+    const created = (await app.inject({ method: 'POST', url: '/api/pods', payload: { title: 'P' } })).json();
+    created.title = '改名了';
+    const put = await app.inject({ method: 'PUT', url: `/api/pods/${created.id}`, payload: created });
+    expect(put.statusCode).toBe(200);
+  });
+
+  it('PUT with the matching mtime succeeds and returns a new X-Notepod-Mtime', async () => {
+    const app = buildApp(createStorage(dir));
+    const postRes = await app.inject({ method: 'POST', url: '/api/pods', payload: { title: 'P' } });
+    const created = postRes.json();
+    const baseMtime = postRes.headers['x-notepod-mtime'] as string;
+    expect(Number(baseMtime)).toBeGreaterThan(0);
+
+    created.title = '改名了';
+    const put = await app.inject({
+      method: 'PUT',
+      url: `/api/pods/${created.id}`,
+      payload: created,
+      headers: { 'x-notepod-mtime': baseMtime },
+    });
+    expect(put.statusCode).toBe(200);
+    const newMtime = Number(put.headers['x-notepod-mtime']);
+    expect(newMtime).toBeGreaterThan(0);
+  });
 });
