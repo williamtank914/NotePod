@@ -12,6 +12,9 @@ export const PRIORITY_LABEL: Record<Priority, string> = {
 export const STATUS_LABEL: Record<NodeStatus, string> = {
   todo: '待办', doing: '进行中', done: '已完成',
 };
+export const PROJECT_STATUS_LABEL: Record<ProjectStatus, string> = {
+  active: '进行中', done: '已完成', archived: '已归档',
+};
 
 export interface TodoItem { text: string; done: boolean; }
 
@@ -25,7 +28,7 @@ export interface TaskNode {
   order: number;
   group: string;   // '' = 独立节点
   ddl: string;     // '' 或 'YYYY-MM-DD'
-  brief: NodeBrief; // markdown 文本
+  brief: NodeBrief; // 构思三栏：what/approach/goal（markdown）
   todos: TodoItem[];
   progress: string; // markdown
   results: string;  // markdown（链接/笔记列表）
