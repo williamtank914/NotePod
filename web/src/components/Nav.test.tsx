@@ -11,10 +11,10 @@ vi.mock('../api.js', () => ({
     list: vi.fn().mockResolvedValue([]),
     get: vi.fn(),
     create: vi.fn().mockResolvedValue({
-      id: 'p2', title: '我的项目', status: 'active', priority: 'normal',
-      created: '2026-05-29', updated: '2026-05-29', tags: [], overview: '', nodes: [],
+      project: { id: 'p2', title: '我的项目', status: 'active', priority: 'normal', created: '2026-05-29', updated: '2026-05-29', tags: [], overview: '', nodes: [] },
+      mtime: 0,
     }),
-    update: vi.fn().mockResolvedValue(undefined),
+    update: vi.fn().mockResolvedValue({ conflict: false, project: null, mtime: 0 }),
   },
 }));
 

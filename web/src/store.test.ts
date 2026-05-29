@@ -1,13 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { reorderNodes, applyNodePatch, toggleTodo, useStore } from './store.js';
 import type { Project } from '@notepod/shared';
+import { api } from './api.js';
 
 vi.mock('./api.js', () => ({
   api: {
     list: vi.fn().mockResolvedValue([]),
     get: vi.fn(),
     create: vi.fn(),
-    update: vi.fn().mockResolvedValue(undefined),
+    update: vi.fn().mockResolvedValue({ conflict: false, project: null, mtime: 0 }),
   },
 }));
 
@@ -22,6 +23,8 @@ const base: Project = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // Reset default for update mock after clearAllMocks
+  vi.mocked(api.update).mockResolvedValue({ conflict: false, project: base, mtime: 0 });
 });
 
 describe('store reducers', () => {
@@ -64,5 +67,19 @@ describe('store addNode action', () => {
     expect(added.order).toBe(2);
     expect(added.title).toBeTruthy();
     expect(st.selectedNodeId).toBe(added.id);
+  });
+});
+
+describe('store openProject', () => {
+  it('openProject stores currentMtime from api.get', async () => {
+    const proj: Project = {
+      id: 'p1', title: 'P', status: 'active', priority: 'normal',
+      created: '2026-05-29', updated: '2026-05-29', tags: [], overview: '',
+      nodes: [],
+    };
+    vi.mocked(api.get).mockResolvedValue({ project: proj, mtime: 123 });
+    await useStore.getState().openProject('p1');
+    expect(useStore.getState().currentMtime).toBe(123);
+    expect(useStore.getState().current).toEqual(proj);
   });
 });

@@ -22,6 +22,7 @@ export function toggleTodo(p: Project, nodeId: string, idx: number): Project {
 interface State {
   summaries: ProjectSummary[];
   current: Project | null;
+  currentMtime: number | null;
   selectedNodeId: string | null;
   loadList: () => Promise<void>;
   openProject: (id: string) => Promise<void>;
@@ -36,16 +37,17 @@ let saveTimer: ReturnType<typeof setTimeout> | null = null;
 export const useStore = create<State>((set, get) => ({
   summaries: [],
   current: null,
+  currentMtime: null,
   selectedNodeId: null,
   loadList: async () => set({ summaries: await api.list() }),
   openProject: async (id) => {
-    const p = await api.get(id);
-    set({ current: p, selectedNodeId: p.nodes[0]?.id ?? null });
+    const { project, mtime } = await api.get(id);
+    set({ current: project, currentMtime: mtime, selectedNodeId: project.nodes[0]?.id ?? null });
   },
   createProject: async (title) => {
-    const p = await api.create(title);
+    const { project, mtime } = await api.create(title);
     await get().loadList();
-    set({ current: p, selectedNodeId: null });
+    set({ current: project, currentMtime: mtime, selectedNodeId: null });
   },
   selectNode: (id) => set({ selectedNodeId: id }),
   addNode: () => {
@@ -67,6 +69,18 @@ export const useStore = create<State>((set, get) => ({
     const next = fn(cur);
     set({ current: next });
     if (saveTimer) clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => { api.update(next).then(() => get().loadList()); }, 500);
+    saveTimer = setTimeout(async () => {
+      const base = get().currentMtime ?? 0;
+      let res: Awaited<ReturnType<typeof api.update>>;
+      try { res = await api.update(next, base); }
+      catch { return; } // network error: keep local state, drop this save (MVP)
+      if (res.conflict) {
+        const reload = window.confirm('该项目的文件已被外部修改。重新加载磁盘版本？（你最近未保存的本地更改将丢失）');
+        if (reload) await get().openProject(next.id);
+        return;
+      }
+      set({ currentMtime: res.mtime }); // CRITICAL: refresh mtime so the next save matches
+      get().loadList();
+    }, 500);
   },
 }));
