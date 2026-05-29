@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, act } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import App from './App.js';
 
@@ -9,6 +9,7 @@ vi.mock('./api.js', () => ({ api: {
 describe('App shell', () => {
   it('renders top bar with Notepod brand and storage path', async () => {
     render(<App />);
+    await act(async () => {}); // flush the loadList promise from useEffect
     expect(screen.getByText('Note')).toBeInTheDocument();
     expect(screen.getByText(/存储路径/)).toBeInTheDocument();
   });

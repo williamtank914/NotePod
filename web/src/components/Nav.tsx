@@ -12,6 +12,7 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import type { CSSProperties } from 'react';
 import type { TaskNode } from '@notepod/shared';
 import { useStore, reorderNodes } from '../store.js';
 import { STATUS_ICON } from '../uiConstants.js';
@@ -28,7 +29,7 @@ function NodeRow({ n, selected, onSelect }: NodeRowProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: n.id });
 
-  const style: React.CSSProperties = {
+  const style: CSSProperties = {
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.4 : undefined,
@@ -92,16 +93,21 @@ function NodeChain({ onSelect, selectedNodeId }: NodeChainProps) {
   const current = useStore((s) => s.current);
   const mutate = useStore((s) => s.mutate);
 
-  const sensors = useSensors(useSensor(PointerSensor));
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+  );
 
   if (!current) return null;
 
   function handleDragEnd(event: DragEndEvent) {
-    if (!current) return;
+    // Read the freshest state, not the render-time closure, in case `current`
+    // changed mid-drag (e.g. a loadList response landed).
+    const latest = useStore.getState().current;
+    if (!latest) return;
     const { active, over } = event;
     if (!over || active.id === over.id) return;
-    const from = current.nodes.findIndex((n) => n.id === active.id);
-    const to = current.nodes.findIndex((n) => n.id === over.id);
+    const from = latest.nodes.findIndex((n) => n.id === active.id);
+    const to = latest.nodes.findIndex((n) => n.id === over.id);
     if (from === -1 || to === -1) return;
     mutate((p) => reorderNodes(p, from, to));
   }
