@@ -3,6 +3,8 @@ import { useStore } from './store.js';
 import TopBar from './components/TopBar.js';
 import Nav from './components/Nav.js';
 import NodeHeader from './components/NodeHeader.js';
+import DetailLeft from './components/DetailLeft.js';
+import DetailRight from './components/DetailRight.js';
 
 export default function App() {
   const loadList = useStore((s) => s.loadList);
@@ -19,12 +21,8 @@ export default function App() {
         <section className="main">
           <NodeHeader />
           <div className="detail">
-            <div className="detail-col left">
-              Node 详情·左
-            </div>
-            <div className="detail-col right">
-              Node 详情·右
-            </div>
+            <DetailLeft />
+            <DetailRight />
           </div>
         </section>
       </div>
