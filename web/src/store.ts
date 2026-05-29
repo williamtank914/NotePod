@@ -27,6 +27,7 @@ interface State {
   openProject: (id: string) => Promise<void>;
   createProject: (title: string) => Promise<void>;
   selectNode: (id: string) => void;
+  addNode: () => void;
   mutate: (fn: (p: Project) => Project) => void;
 }
 
@@ -47,6 +48,19 @@ export const useStore = create<State>((set, get) => ({
     set({ current: p, selectedNodeId: null });
   },
   selectNode: (id) => set({ selectedNodeId: id }),
+  addNode: () => {
+    const cur = get().current;
+    if (!cur) return;
+    const id = `node-${crypto.randomUUID().slice(0, 8)}`;
+    const order = cur.nodes.length ? Math.max(...cur.nodes.map((n) => n.order)) + 1 : 1;
+    const node: TaskNode = {
+      id, title: '新任务', status: 'todo', priority: 'normal', order,
+      group: '', ddl: '', brief: { what: '', approach: '', goal: '' },
+      todos: [], progress: '', results: '',
+    };
+    get().mutate((p) => ({ ...p, nodes: [...p.nodes, node] }));
+    set({ selectedNodeId: id });
+  },
   mutate: (fn) => {
     const cur = get().current;
     if (!cur) return;

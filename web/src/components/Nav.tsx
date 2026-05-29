@@ -153,6 +153,8 @@ export default function Nav() {
   const selectedNodeId = useStore((s) => s.selectedNodeId);
   const openProject = useStore((s) => s.openProject);
   const selectNode = useStore((s) => s.selectNode);
+  const addNode = useStore((s) => s.addNode);
+  const createProject = useStore((s) => s.createProject);
 
   return (
     <aside className="nav">
@@ -169,14 +171,26 @@ export default function Nav() {
               </span>
             </div>
             {isActive && (
-              <NodeChain
-                onSelect={selectNode}
-                selectedNodeId={selectedNodeId}
-              />
+              <>
+                <NodeChain
+                  onSelect={selectNode}
+                  selectedNodeId={selectedNodeId}
+                />
+                <div className="add-node" onClick={() => addNode()}>＋ 新建 Node</div>
+              </>
             )}
           </div>
         );
       })}
+      <div
+        className="add-project"
+        onClick={() => {
+          const title = window.prompt('项目名称', '未命名项目');
+          if (title !== null) createProject(title.trim() || '未命名项目');
+        }}
+      >
+        ＋ 新建 Project
+      </div>
     </aside>
   );
 }

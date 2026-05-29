@@ -4,8 +4,18 @@ import { useStore } from '../store.js';
 import Nav from './Nav.js';
 import type { Project } from '@notepod/shared';
 
+import { api } from '../api.js';
+
 vi.mock('../api.js', () => ({
-  api: { list: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn() },
+  api: {
+    list: vi.fn().mockResolvedValue([]),
+    get: vi.fn(),
+    create: vi.fn().mockResolvedValue({
+      id: 'p2', title: '我的项目', status: 'active', priority: 'normal',
+      created: '2026-05-29', updated: '2026-05-29', tags: [], overview: '', nodes: [],
+    }),
+    update: vi.fn().mockResolvedValue(undefined),
+  },
 }));
 
 const project: Project = {
@@ -78,5 +88,22 @@ describe('Nav', () => {
     render(<Nav />);
     fireEvent.click(screen.getByText('调研竞品'));
     expect(useStore.getState().selectedNodeId).toBe('n1');
+  });
+
+  it('clicking ＋ 新建 Node appends a node and selects it', () => {
+    render(<Nav />);
+    const before = useStore.getState().current!.nodes.length;
+    fireEvent.click(screen.getByText('＋ 新建 Node'));
+    const st = useStore.getState();
+    expect(st.current!.nodes).toHaveLength(before + 1);
+    const added = st.current!.nodes[before];
+    expect(st.selectedNodeId).toBe(added.id);
+  });
+
+  it('clicking ＋ 新建 Project calls api.create with the prompt value', async () => {
+    vi.spyOn(window, 'prompt').mockReturnValue('我的项目');
+    render(<Nav />);
+    fireEvent.click(screen.getByText('＋ 新建 Project'));
+    expect(api.create).toHaveBeenCalledWith('我的项目');
   });
 });
