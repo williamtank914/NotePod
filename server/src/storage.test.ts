@@ -26,4 +26,12 @@ describe('storage', () => {
       { id: sampleProject.id, title: 'AI 写作助手', status: 'active', nodeCount: 2, doneCount: 1 },
     ]);
   });
+
+  it('rejects path-traversal ids (cannot escape root)', async () => {
+    const s = createStorage(dir);
+    await expect(s.readProject('../../etc/passwd')).rejects.toThrow(/invalid project id/);
+    await expect(
+      s.writeProject({ ...sampleProject, id: '../escaped' }),
+    ).rejects.toThrow(/invalid project id/);
+  });
 });

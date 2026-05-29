@@ -39,7 +39,7 @@ export function buildApp(storage: Storage): FastifyInstance {
     if (project.id !== id) return reply.code(400).send({ error: 'id mismatch' });
     project.updated = today();
     await storage.writeProject(project);
-    return reply.send({ ok: true });
+    return reply.send(project);
   });
 
   return app;
