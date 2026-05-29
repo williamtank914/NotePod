@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Notepod · UI 原型</title>
+<style>
+  :root {
+    --bg: #f7f8fa;
+    --panel: #ffffff;
+    --border: #e6e8ec;
+    --text: #1f2329;
+    --text-2: #646a73;
+    --text-3: #8f959e;
+    --accent: #3b6cf6;
+    /* priority colors */
+    --p-urgent: #ef4444;
+    --p-high:   #f59e0b;
+    --p-normal: #3b82f6;
+    --p-low:    #9ca3af;
+    --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    font-size: 14px;
+  }
+  .app { display: grid; grid-template-rows: 52px 1fr; height: 100vh; }
+
+  /* ---------- Top bar ---------- */
+  .topbar {
+    display: flex; align-items: center; gap: 16px;
+    padding: 0 16px; background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo { font-weight: 700; font-size: 16px; letter-spacing: .3px; }
+  .logo .dot { color: var(--accent); }
+  .topbar .spacer { flex: 1; }
+  .pill {
+    font-size: 12px; color: var(--text-2);
+    border: 1px solid var(--border); border-radius: 16px;
+    padding: 5px 12px; background: #fff; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .pill.ghost { color: var(--text-3); border-style: dashed; }
+  .pill .tag { font-size: 10px; background: #eef1f5; color: var(--text-3); border-radius: 8px; padding: 1px 6px; }
+
+  /* ---------- Body grid: nav | main ---------- */
+  .body { display: grid; grid-template-columns: 360px 1fr; min-height: 0; }
+
+  /* ---------- Column 1: Nav ---------- */
+  .nav {
+    border-right: 1px solid var(--border); background: #fbfbfc;
+    overflow-y: auto; padding: 10px 8px;
+  }
+  .nav-section-title {
+    font-size: 11px; color: var(--text-3); text-transform: uppercase;
+    letter-spacing: .6px; padding: 8px 8px 6px; font-weight: 600;
+  }
+  .project {
+    border-radius: 8px; margin-bottom: 2px;
+  }
+  .project-row {
+    display: flex; align-items: center; gap: 6px;
+    padding: 7px 8px; border-radius: 8px; cursor: pointer;
+    font-weight: 600; color: var(--text);
+  }
+  .project-row:hover { background: #f0f1f3; }
+  .project.active > .project-row { background: #e9eefc; color: var(--accent); }
+  .project-row .caret { font-size: 10px; color: var(--text-3); width: 12px; transition: transform .15s; }
+  .project.collapsed .caret { transform: rotate(-90deg); }
+  .project.collapsed .node-list { display: none; }
+  .project-row .count { margin-left: auto; font-size: 11px; color: var(--text-3); font-weight: 500; }
+
+  .node-list { padding: 2px 0 6px 6px; }
+  .node {
+    display: flex; align-items: stretch; gap: 8px;
+    padding: 8px 8px 8px 6px; margin: 3px 4px;
+    border-radius: 8px; cursor: pointer; position: relative;
+    border: 1px solid transparent;
+  }
+  .node:hover { background: #f0f1f3; }
+  .node.selected { background: #fff; border-color: var(--border); box-shadow: var(--shadow); }
+  .node .colorbar { width: 3px; align-self: stretch; border-radius: 3px; }
+  .node-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .node-titlerow { display: flex; align-items: center; gap: 7px; }
+  .node-sub { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-3); padding-left: 23px; }
+  .node-sub .seg { display: inline-flex; align-items: center; gap: 3px; }
+  .node-sub .pr-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .progressbar { flex: 1; max-width: 70px; height: 4px; background: #eceef1; border-radius: 3px; overflow: hidden; }
+  .progressbar > i { display: block; height: 100%; background: var(--accent); }
+  .node[data-priority="urgent"] .colorbar { background: var(--p-urgent); }
+  .node[data-priority="high"]   .colorbar { background: var(--p-high); }
+  .node[data-priority="normal"] .colorbar { background: var(--p-normal); }
+  .node[data-priority="low"]    .colorbar { background: var(--p-low); }
+  .node .handle { color: var(--text-3); cursor: grab; font-size: 12px; opacity: 0; }
+  .node:hover .handle { opacity: 1; }
+  .node .status-ico { font-size: 13px; width: 16px; text-align: center; }
+  .node .title { flex: 1; font-size: 13px; line-height: 1.3; }
+  .node.done .title { color: var(--text-3); text-decoration: line-through; }
+  .node .ddl-chip {
+    font-size: 10px; color: var(--p-urgent); background: #fdecec;
+    border-radius: 6px; padding: 1px 5px; white-space: nowrap;
+  }
+  .node .grp {
+    font-size: 9px; color: #7c4dff; background: #efeaff;
+    border-radius: 6px; padding: 1px 5px; white-space: nowrap;
+  }
+  .node.dragging { opacity: .4; }
+  .node.dragover { border-top: 2px solid var(--accent); }
+  .add-node, .add-project {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 10px; margin: 2px 4px; border-radius: 7px;
+    color: var(--text-3); cursor: pointer; font-size: 12px;
+  }
+  .add-node:hover, .add-project:hover { background: #f0f1f3; color: var(--accent); }
+  .parallel-bracket {
+    margin: -2px 4px 2px 14px; padding-left: 8px;
+    border-left: 2px dashed #c9b8ff; color: #7c4dff;
+    font-size: 10px;
+  }
+
+  /* ---------- Column 2+3: Main (header spans) ---------- */
+  .main { display: grid; grid-template-rows: auto 1fr; min-width: 0; }
+  .node-header {
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+  }
+  .node-header .breadcrumb { font-size: 12px; color: var(--text-3); margin-bottom: 6px; }
+  .node-header .h-title { font-size: 19px; font-weight: 700; margin: 0 0 10px; }
+  .node-header .meta-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .chip {
+    font-size: 12px; border-radius: 8px; padding: 4px 10px;
+    border: 1px solid var(--border); background: #fff; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .chip .lbl { color: var(--text-3); }
+  .chip select {
+    border: none; background: transparent; font: inherit; color: var(--text);
+    cursor: pointer; outline: none; padding: 0;
+  }
+  .swatch { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .swatch.urgent { background: var(--p-urgent); }
+  .swatch.high { background: var(--p-high); }
+  .swatch.normal { background: var(--p-normal); }
+  .swatch.low { background: var(--p-low); }
+
+  .detail { display: grid; grid-template-columns: 3fr 2fr; min-height: 0; }
+  .detail-col { overflow-y: auto; padding: 18px 20px; }
+  .detail-col.left { border-right: 1px solid var(--border); }
+  .col-h {
+    font-size: 12px; font-weight: 700; color: var(--text-2);
+    text-transform: uppercase; letter-spacing: .5px;
+    display: flex; align-items: center; gap: 8px; margin: 0 0 12px;
+  }
+  .col-h .ico { font-size: 14px; }
+  .section { margin-bottom: 24px; }
+
+  /* rich text mock */
+  .richtext {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 16px; line-height: 1.7; color: var(--text);
+    box-shadow: var(--shadow);
+  }
+  .richtext h4 { margin: 0 0 8px; font-size: 14px; }
+  .richtext p { margin: 0 0 8px; }
+  .richtext ul { margin: 4px 0; padding-left: 20px; }
+  .richtext code { background: #f1f3f5; border-radius: 4px; padding: 1px 5px; font-size: 12.5px; }
+  .toolbar {
+    display: flex; gap: 2px; margin-bottom: 8px;
+  }
+  .toolbar button {
+    border: 1px solid var(--border); background: #fff; border-radius: 6px;
+    width: 28px; height: 28px; cursor: pointer; color: var(--text-2);
+  }
+  .toolbar button:hover { background: #f0f1f3; }
+
+  /* todo list */
+  .todo { list-style: none; padding: 0; margin: 0; }
+  .todo li {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; margin-bottom: 6px; box-shadow: var(--shadow);
+  }
+  .todo input { width: 16px; height: 16px; accent-color: var(--accent); }
+  .todo li.done span { color: var(--text-3); text-decoration: line-through; }
+  .add-todo { color: var(--text-3); font-size: 12px; padding: 6px 10px; cursor: pointer; }
+  .add-todo:hover { color: var(--accent); }
+
+  /* results */
+  .result-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px; margin-bottom: 10px; box-shadow: var(--shadow);
+    display: flex; align-items: flex-start; gap: 10px;
+  }
+  .result-card .r-ico { font-size: 18px; }
+  .result-card .r-body { flex: 1; min-width: 0; }
+  .result-card .r-title { font-weight: 600; }
+  .result-card .r-sub { font-size: 12px; color: var(--text-3); word-break: break-all; }
+  .result-card a { color: var(--accent); text-decoration: none; }
+  .dropzone {
+    border: 1.5px dashed var(--border); border-radius: 10px;
+    padding: 18px; text-align: center; color: var(--text-3); font-size: 12px;
+  }
+  .soon { font-size: 10px; background: #eef1f5; color: var(--text-3); border-radius: 6px; padding: 1px 6px; }
+
+  /* nav node description line */
+  .node-desc {
+    font-size: 11.5px; color: var(--text-3); line-height: 1.45; padding-left: 23px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .node-desc.empty { color: #b6bcc4; font-style: italic; }
+  .todo-mini { font-size: 10px; color: var(--text-2); background: #eef1f5; border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+
+  /* Brief (构思) fields */
+  .brief-field {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 11px 14px; margin-bottom: 10px; box-shadow: var(--shadow);
+  }
+  .brief-field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,108,246,.1); }
+  .bf-label { font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+  .bf-body { font-size: 13.5px; line-height: 1.7; color: var(--text); min-height: 22px; outline: none; }
+  .bf-body:empty:before { content: attr(data-ph); color: #b6bcc4; }
+  .ai-hint {
+    margin-left: auto; font-size: 11px; color: #7c4dff; background: #f3efff;
+    border-radius: 8px; padding: 3px 9px; cursor: pointer; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .ai-hint .soon { background: #e7defb; color: #7c4dff; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ===== Top bar ===== -->
+  <div class="topbar">
+    <div class="logo">Note<span class="dot">pod</span></div>
+    <div class="pill ghost">🎯 Today Focus <span class="tag">后续</span></div>
+    <div class="spacer"></div>
+    <div class="pill">⚙ 存储路径：~/notepod</div>
+  </div>
+
+  <div class="body">
+    <!-- ===== Column 1: Nav (Projects + Node chain) ===== -->
+    <aside class="nav" id="nav">
+      <div class="nav-section-title">Projects</div>
+      <!-- projects rendered by JS -->
+      <div id="projects"></div>
+      <div class="add-project">＋ 新建 Project</div>
+    </aside>
+
+    <!-- ===== Column 2+3: Main ===== -->
+    <section class="main">
+      <!-- Node header bar (spans col2 + col3) -->
+      <div class="node-header" id="nodeHeader">
+        <div class="breadcrumb" id="crumb"></div>
+        <h2 class="h-title" id="hTitle"></h2>
+        <div class="meta-row">
+          <span class="chip"><span class="lbl">状态</span>
+            <select id="selStatus">
+              <option value="todo">○ 待办</option>
+              <option value="doing">🔄 进行中</option>
+              <option value="done">✅ 已完成</option>
+            </select>
+          </span>
+          <span class="chip"><span class="lbl">优先级</span>
+            <span class="swatch" id="prSwatch"></span>
+            <select id="selPriority">
+              <option value="urgent">紧急</option>
+              <option value="high">高</option>
+              <option value="normal">普通</option>
+              <option value="low">低</option>
+            </select>
+          </span>
+          <span class="chip"><span class="lbl">DDL</span>
+            <input type="date" id="selDdl" style="border:none;font:inherit;outline:none;color:var(--text);background:transparent;" />
+          </span>
+          <span class="chip"><span class="lbl">并行组</span> <span id="grpVal">—</span></span>
+        </div>
+      </div>
+
+      <!-- Detail: left (进展+ToDo) | right (结果) -->
+      <div class="detail">
+        <div class="detail-col left">
+          <div class="section">
+            <div class="col-h"><span class="ico">💭</span> 构思
+              <span class="ai-hint">✨ AI 帮我补全 <span class="soon">后续</span></span>
+            </div>
+            <div class="brief-field">
+              <div class="bf-label">🎯 要做什么</div>
+              <div class="bf-body" id="bfWhat" contenteditable="true" data-ph="一句话说清这个 Node 要做的事…"></div>
+            </div>
+            <div class="brief-field">
+              <div class="bf-label">💡 思路 & 可参考方案</div>
+              <div class="bf-body" id="bfApproach" contenteditable="true" data-ph="你的思路、可参考的方案、对比、链接…"></div>
+            </div>
+            <div class="brief-field">
+              <div class="bf-label">🏁 目标 & 成功标准</div>
+              <div class="bf-body" id="bfGoal" contenteditable="true" data-ph="做成什么样算成功？最终收益是什么？"></div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="col-h"><span class="ico">☑️</span> ToDoList</div>
+            <ul class="todo" id="todo"></ul>
+            <div class="add-todo">＋ 添加待办</div>
+          </div>
+
+          <div class="section">
+            <div class="col-h"><span class="ico">📝</span> 进展记录</div>
+            <div class="toolbar">
+              <button title="加粗"><b>B</b></button>
+              <button title="斜体"><i>I</i></button>
+              <button title="列表">≣</button>
+              <button title="代码">&lt;/&gt;</button>
+              <button title="链接">🔗</button>
+            </div>
+            <div class="richtext" id="progress" contenteditable="true"></div>
+          </div>
+        </div>
+
+        <div class="detail-col right">
+          <div class="col-h"><span class="ico">📦</span> 结果产出</div>
+          <div id="results"></div>
+          <div class="dropzone">拖拽文件到此上传附件 <span class="soon">后续</span></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+// ---------- Mock data ----------
+const PRIORITY_LABEL = { urgent: '紧急', high: '高', normal: '普通', low: '低' };
+const STATUS_ICON = { todo: '○', doing: '🔄', done: '✅' };
+
+const DATA = {
+  projects: [
+    {
+      id: 'p1', title: 'AI 写作助手', collapsed: false,
+      nodes: [
+        { id: 'n1', title: '调研竞品', status: 'done', priority: 'high', ddl: '', group: '',
+          brief: {
+            what: '摸清市面上 AI 写作工具的能力边界和定价，找到我们的差异化切入点。',
+            approach: '横向对比 Notion AI / Jasper / Copy.ai，重点看<strong>中文长文</strong>与结构化大纲能力；体验它们的免费额度，截图记录。',
+            goal: '产出一页结论，明确"我们做什么、不做什么"，作为后续设计的依据。'
+          },
+          progress: `<h4>结论</h4><p>竞品普遍中文长文弱。切入点：<code>中文 + 结构化大纲</code>。</p>`,
+          todos: [ {t:'列出 5 个竞品', done:true}, {t:'整理定价表', done:true}, {t:'写一页结论', done:true} ],
+          results: [ {ico:'🔗', title:'竞品对比表', sub:'https://feishu.cn/sheets/xxx', link:true} ] },
+        { id: 'n2', title: '设计数据模型', status: 'doing', priority: 'urgent', ddl: '2026-06-10', group: '',
+          brief: {
+            what: '确定 Notepod 的数据怎么组织成文件，让 App 编辑与本地 .md 双向无损往返。',
+            approach: '对比三种方案：①单文件；②每子任务一文件；③文件夹+完整 project.md。倾向<strong>方案③</strong>。参考 Obsidian 的 frontmatter、Logseq 的块结构。',
+            goal: '能稳定把一个 Project 序列化成"可直接喂给 LLM"的 project.md，往返不丢信息。'
+          },
+          progress: `<h4>当前进展</h4><p>已定 Project/Node 两级结构。正在敲定 Node 的 meta 注释字段。</p><p>⚠️ 待解决：富文本 ↔ Markdown 往返的图片处理。</p>`,
+          todos: [ {t:'定义 frontmatter 字段', done:true}, {t:'确定 Node meta 注释格式', done:true}, {t:'设计并行组表达', done:false}, {t:'图片存储方案', done:false} ],
+          results: [ {ico:'📄', title:'数据模型草案', sub:'attachments/schema-draft.md', link:false} ] },
+        { id: 'n3', title: '写前端（双栏交互）', status: 'todo', priority: 'normal', ddl: '', group: 'g1',
+          brief: {
+            what: '实现三列布局 + 拖拽排序 + 富文本，把核心交互真正跑起来。',
+            approach: 'React + TS + Vite；拖拽用 dnd-kit；富文本用 Tiptap（支持 markdown 序列化）。先搭静态布局，再接后端数据。',
+            goal: '能流畅点选 Node、拖拽改序、改优先级即变色，体验接近原型。'
+          },
+          progress: `<p>等数据模型定稿后开工。</p>`,
+          todos: [ {t:'搭脚手架', done:false}, {t:'三列布局', done:false}, {t:'拖拽排序', done:false} ],
+          results: [] },
+        { id: 'n4', title: '写后端（.md 读写）', status: 'todo', priority: 'normal', ddl: '', group: 'g1',
+          brief: {
+            what: '本地 Node 服务，负责解析/序列化 project.md，提供 /api/pods 给前端。',
+            approach: 'Fastify + 自写 Markdown 解析器（frontmatter + Node meta 注释）。用 chokidar 监听文件，mtime 比对做冲突提示。',
+            goal: '前端任意编辑都能可靠落盘成 .md，外部改动能被感知并提示重载。'
+          },
+          progress: ``,
+          todos: [ {t:'Markdown 解析器', done:false}, {t:'文件监听 & mtime 冲突', done:false} ],
+          results: [] },
+        { id: 'n5', title: '内测上线', status: 'todo', priority: 'low', ddl: '2026-07-01', group: '',
+          brief: {
+            what: '打包成可一键启动的本地应用，邀请几个朋友试用、收集反馈。',
+            approach: '先做一个 npm 启动脚本；若反馈好，再考虑 Tauri 打包成桌面端。',
+            goal: '至少 3 个真实用户能跑起来并持续用 1 周。'
+          },
+          progress: ``,
+          todos: [ {t:'写启动脚本', done:false}, {t:'收集反馈表', done:false} ],
+          results: [] },
+      ]
+    },
+    {
+      id: 'p2', title: '搬家计划', collapsed: true,
+      nodes: [
+        { id: 'm1', title: '找房子', status: 'doing', priority: 'urgent', ddl: '2026-06-05', group: '',
+          brief: { what: '在新公司地铁 1km 内租到合适的房子。', approach: '链家 + 自如对比，周末集中看房。', goal: '6/5 前定下来并交定金。' },
+          progress: `<p>看了 3 套，目标地铁 1km 内。</p>`,
+          todos: [ {t:'约看房', done:true}, {t:'对比租金', done:false} ], results: [] },
+        { id: 'm2', title: '预约搬家公司', status: 'todo', priority: 'high', ddl: '', group: '',
+          brief: { what: '找一家靠谱、不乱加价的搬家公司。', approach: '对比 2-3 家报价，看评价。', goal: '搬家当天不出岔子。' },
+          progress: ``, todos: [ {t:'拿报价', done:false} ], results: [] },
+        { id: 'm3', title: '办理水电过户', status: 'todo', priority: 'normal', ddl: '', group: '',
+          brief: { what: '把水电燃气过户到自己名下。', approach: '', goal: '入住前完成。' },
+          progress: ``, todos: [], results: [] },
+      ]
+    },
+    {
+      id: 'p3', title: '读书笔记《思考，快与慢》', collapsed: true,
+      nodes: [
+        { id: 'r1', title: '第一部分：两个系统', status: 'doing', priority: 'normal', ddl: '', group: '',
+          brief: { what: '梳理"系统1/系统2"的核心论点和我的启发。', approach: '边读边记关键案例。', goal: '能用自己的话讲清两个系统的区别。' },
+          progress: `<p>系统1 直觉快，系统2 理性慢。</p>`, todos: [], results: [] },
+      ]
+    },
+  ]
+};
+
+let selectedNodeId = 'n2';
+
+// ---------- Render Nav (projects + node chains) ----------
+function renderNav() {
+  const wrap = document.getElementById('projects');
+  wrap.innerHTML = '';
+  DATA.projects.forEach(p => {
+    const proj = document.createElement('div');
+    proj.className = 'project' + (p.collapsed ? ' collapsed' : '') +
+      (p.nodes.some(n => n.id === selectedNodeId) ? ' active' : '');
+    const done = p.nodes.filter(n => n.status === 'done').length;
+
+    const row = document.createElement('div');
+    row.className = 'project-row';
+    row.innerHTML = `<span class="caret">▾</span><span>${p.title}</span>
+      <span class="count">${done}/${p.nodes.length}</span>`;
+    row.onclick = () => { p.collapsed = !p.collapsed; renderNav(); };
+    proj.appendChild(row);
+
+    const list = document.createElement('div');
+    list.className = 'node-list';
+    list.dataset.pid = p.id;
+
+    p.nodes.forEach((n, idx) => {
+      const prevGroup = idx > 0 ? p.nodes[idx-1].group : null;
+      // parallel group bracket label (only at first of a group)
+      if (n.group && n.group !== prevGroup) {
+        const br = document.createElement('div');
+        br.className = 'parallel-bracket';
+        br.textContent = '∥ 并行组';
+        list.appendChild(br);
+      }
+      const el = document.createElement('div');
+      el.className = 'node' + (n.id === selectedNodeId ? ' selected' : '') + (n.status==='done'?' done':'');
+      el.dataset.priority = n.priority;
+      el.dataset.nid = n.id;
+      el.draggable = true;
+      const total = n.todos.length, done = n.todos.filter(t=>t.done).length;
+      const what = (n.brief && n.brief.what) ? n.brief.what : '';
+      el.innerHTML = `
+        <span class="colorbar"></span>
+        <div class="node-main">
+          <div class="node-titlerow">
+            <span class="handle">⠿</span>
+            <span class="status-ico">${STATUS_ICON[n.status]}</span>
+            <span class="title">${n.title}</span>
+            ${n.group ? `<span class="grp">∥</span>` : ''}
+            ${total ? `<span class="todo-mini">☑ ${done}/${total}</span>` : ''}
+            ${n.ddl ? `<span class="ddl-chip">${n.ddl.slice(5)}</span>` : ''}
+          </div>
+          <div class="node-desc${what ? '' : ' empty'}">${what || '点击补充：这个 Node 要做什么…'}</div>
+        </div>`;
+      el.onclick = () => { selectedNodeId = n.id; renderAll(); };
+      addDnd(el, p, list);
+      list.appendChild(el);
+    });
+
+    const add = document.createElement('div');
+    add.className = 'add-node';
+    add.textContent = '＋ 新建 Node';
+    list.appendChild(add);
+
+    proj.appendChild(list);
+    wrap.appendChild(proj);
+  });
+}
+
+// ---------- Drag & drop reorder within a project ----------
+let dragEl = null;
+function addDnd(el, project, list) {
+  el.addEventListener('dragstart', e => { dragEl = el; el.classList.add('dragging'); e.dataTransfer.effectAllowed='move'; });
+  el.addEventListener('dragend', () => { el.classList.remove('dragging'); document.querySelectorAll('.dragover').forEach(x=>x.classList.remove('dragover')); });
+  el.addEventListener('dragover', e => { e.preventDefault(); if(dragEl && dragEl!==el && dragEl.parentElement===el.parentElement){ el.classList.add('dragover'); } });
+  el.addEventListener('dragleave', () => el.classList.remove('dragover'));
+  el.addEventListener('drop', e => {
+    e.preventDefault(); el.classList.remove('dragover');
+    if (!dragEl || dragEl === el) return;
+    const fromId = dragEl.dataset.nid, toId = el.dataset.nid;
+    const arr = project.nodes;
+    const from = arr.findIndex(n=>n.id===fromId), to = arr.findIndex(n=>n.id===toId);
+    if (from<0||to<0) return;
+    const [moved] = arr.splice(from,1);
+    arr.splice(to,0,moved);
+    renderAll();
+  });
+}
+
+// ---------- Render Detail (header + 2 cols) ----------
+function findNode(id){ for(const p of DATA.projects){ const n=p.nodes.find(x=>x.id===id); if(n) return {n,p}; } return null; }
+
+function renderDetail() {
+  const found = findNode(selectedNodeId); if(!found) return;
+  const {n,p} = found;
+  document.getElementById('crumb').textContent = `${p.title}  /  Node`;
+  document.getElementById('hTitle').textContent = n.title;
+  document.getElementById('selStatus').value = n.status;
+  document.getElementById('selPriority').value = n.priority;
+  document.getElementById('prSwatch').className = 'swatch ' + n.priority;
+  document.getElementById('selDdl').value = n.ddl || '';
+  document.getElementById('grpVal').textContent = n.group ? '∥ ' + n.group : '—';
+
+  const brief = n.brief || {what:'',approach:'',goal:''};
+  document.getElementById('bfWhat').innerHTML = brief.what || '';
+  document.getElementById('bfApproach').innerHTML = brief.approach || '';
+  document.getElementById('bfGoal').innerHTML = brief.goal || '';
+
+  document.getElementById('progress').innerHTML = n.progress || '<p style="color:#b6bcc4">（暂无进展记录，点击开始编辑…）</p>';
+
+  const todo = document.getElementById('todo'); todo.innerHTML='';
+  n.todos.forEach((t,i)=>{
+    const li=document.createElement('li'); if(t.done) li.className='done';
+    li.innerHTML=`<input type="checkbox" ${t.done?'checked':''}/><span>${t.t}</span>`;
+    li.querySelector('input').onchange=e=>{ t.done=e.target.checked; renderAll(); };
+    todo.appendChild(li);
+  });
+
+  const res = document.getElementById('results'); res.innerHTML='';
+  if(!n.results.length){ res.innerHTML='<div style="color:var(--text-3);font-size:13px;margin-bottom:10px">（暂无结果产出）</div>'; }
+  n.results.forEach(r=>{
+    const card=document.createElement('div'); card.className='result-card';
+    card.innerHTML=`<span class="r-ico">${r.ico}</span><div class="r-body">
+      <div class="r-title">${r.link?`<a href="#">${r.title}</a>`:r.title}</div>
+      <div class="r-sub">${r.sub}</div></div>`;
+    res.appendChild(card);
+  });
+}
+
+// ---------- Header controls ----------
+document.getElementById('selStatus').onchange = e => { findNode(selectedNodeId).n.status = e.target.value; renderAll(); };
+document.getElementById('selPriority').onchange = e => { findNode(selectedNodeId).n.priority = e.target.value; renderAll(); };
+document.getElementById('selDdl').onchange = e => { findNode(selectedNodeId).n.ddl = e.target.value; renderAll(); };
+
+function renderAll(){ renderNav(); renderDetail(); }
+renderAll();
+</script>
+</body>
+</html>
