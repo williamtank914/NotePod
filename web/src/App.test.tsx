@@ -1,0 +1,15 @@
+import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi } from 'vitest';
+import App from './App.js';
+
+vi.mock('./api.js', () => ({ api: {
+  list: () => Promise.resolve([]), get: vi.fn(), create: vi.fn(), update: vi.fn(),
+}}));
+
+describe('App shell', () => {
+  it('renders top bar with Notepod brand and storage path', async () => {
+    render(<App />);
+    expect(screen.getByText('Note')).toBeInTheDocument();
+    expect(screen.getByText(/存储路径/)).toBeInTheDocument();
+  });
+});
